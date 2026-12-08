@@ -88,7 +88,8 @@ layout: null
 
         {% for file in files %}
 
-            {% assign prefix = file.path | slice: 0, 12 %}
+            {% assign folder = "/Informes_v0/" %} 
+            {% assign prefix = file.path | slice: 0, folder.size %}
 
             {% if file.extname == ".html" and prefix == "/Informes_v0/" %}
 
