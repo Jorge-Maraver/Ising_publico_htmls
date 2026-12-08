@@ -1,7 +1,4 @@
 
----
-layout: null
----
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -65,6 +62,7 @@ layout: null
         .category {
             color: #9baac0;
             font-size: 13px;
+            overflow-wrap: anywhere;
         }
 
         .open {
@@ -82,62 +80,125 @@ layout: null
     <input id="search"
            placeholder="Buscar informes...">
 
-    <div class="grid">
+    <p id="status">Cargando informes...</p>
 
-        {% assign files = site.static_files | sort: "path" %}
-
-        {% for file in files %}
-
-            {% assign folder = "/Informes_v0/" %} 
-            {% assign prefix = file.path | slice: 0, folder.size %}
-
-            {% if file.extname == ".html" and prefix == "/Informes_v0/" %}
-
-                {% assign name = file.basename
-                    | replace: "-", " "
-                    | replace: "_", " "
-                    | capitalize %}
-
-                <a class="card"
-                   href="{{ file.path | relative_url | escape }}">
-
-                    <span>📊</span>
-
-                    <h2>{{ name | escape }}</h2>
-
-                    <div class="category">
-                        {{ file.name | escape }}
-                    </div>
-
-                    <div class="open">
-                        Abrir informe ↗
-                    </div>
-
-                </a>
-
-            {% endif %}
-
-        {% endfor %}
-
-    </div>
+    <div class="grid" id="reports"></div>
 
     <script>
-        document.getElementById("search")
-            .addEventListener("input", function () {
 
-                const query = this.value.toLowerCase();
+        // CONFIGURACIÓN
+        const folder = "Informes_v0/";
+        const branch = "main";
 
-                document.querySelectorAll(".card")
-                    .forEach(card => {
+        // Detectar usuario y repositorio
+        const owner = location.hostname.split(".")[0];
 
-                        const match = card.textContent
-                            .toLowerCase()
-                            .includes(query);
+        const repo = location.pathname
+            .split("/")
+            .filter(Boolean)
+            .filter(p => p !== "index.html")[0]
+            || `${owner}.github.io`;
 
-                        card.style.display =
-                            match ? "" : "none";
-                    });
+        const api =
+            `https://api.github.com/repos/${owner}/${repo}` +
+            `/git/trees/${branch}?recursive=1`;
+
+        const container = document.getElementById("reports");
+        const status = document.getElementById("status");
+        const search = document.getElementById("search");
+
+        let reports = [];
+
+        function renderReports() {
+
+            container.replaceChildren();
+
+            const query = search.value.toLowerCase();
+
+            const filtered = reports.filter(file =>
+                file.path.toLowerCase().includes(query)
+            );
+
+            status.textContent =
+                `${filtered.length} informe(s) disponible(s)`;
+
+            filtered.forEach(file => {
+
+                const filename = file.path.split("/").pop();
+
+                const name = filename
+                    .replace(/\.html$/i, "")
+                    .replace(/[-_]/g, " ");
+
+                const card = document.createElement("a");
+                card.className = "card";
+
+                card.href = "./" + file.path
+                    .split("/")
+                    .map(encodeURIComponent)
+                    .join("/");
+
+                card.innerHTML = `
+                    <span>📊</span>
+                    <h2></h2>
+                    <div class="category"></div>
+                    <div class="open">Abrir informe ↗</div>
+                `;
+
+                card.querySelector("h2").textContent = name;
+
+                card.querySelector(".category")
+                    .textContent = filename;
+
+                container.appendChild(card);
+
             });
+        }
+
+        async function loadReports() {
+
+            try {
+
+                const response = await fetch(api);
+
+                if (!response.ok) {
+                    throw new Error(
+                        `Error de GitHub: ${response.status}`
+                    );
+                }
+
+                const data = await response.json();
+
+                if (data.truncated) {
+                    throw new Error("Listado del repositorio incompleto");
+                }
+
+                reports = data.tree.filter(file =>
+                    file.type === "blob" &&
+                    file.path.startsWith(folder) &&
+                    file.path.toLowerCase().endsWith(".html")
+                );
+
+                reports.sort((a, b) =>
+                    a.path.localeCompare(b.path)
+                );
+
+                renderReports();
+
+            } catch (error) {
+
+                status.textContent =
+                    "No se pudieron cargar los informes: " +
+                    error.message;
+
+                console.error(error);
+            }
+        }
+
+        search.addEventListener("input", renderReports);
+
+        loadReports();
+
     </script>
 
 </body>
