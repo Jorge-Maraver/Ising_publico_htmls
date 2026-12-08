@@ -1,0 +1,143 @@
+
+---
+layout: null
+---
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca de informes</title>
+
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            background: #101827;
+            color: #e7edf7;
+            max-width: 1200px;
+            margin: auto;
+            padding: 30px;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+        }
+
+        p {
+            color: #9baac0;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 14px;
+            margin: 20px 0;
+            border: 1px solid #35445c;
+            border-radius: 8px;
+            background: #1d293b;
+            color: white;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit, minmax(240px, 1fr)
+            );
+            gap: 16px;
+        }
+
+        .card {
+            display: block;
+            padding: 22px;
+            background: #182337;
+            border: 1px solid #2d3b51;
+            border-radius: 12px;
+            color: white;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            border-color: #8ab4f8;
+            transform: translateY(-3px);
+        }
+
+        .category {
+            color: #9baac0;
+            font-size: 13px;
+        }
+
+        .open {
+            color: #8ab4f8;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Biblioteca de informes</h1>
+    <p>Consulta de informes y resultados.</p>
+
+    <input id="search"
+           placeholder="Buscar informes...">
+
+    <div class="grid">
+
+        {% assign files = site.static_files | sort: "path" %}
+
+        {% for file in files %}
+
+            {% assign prefix = file.path | slice: 0, 12 %}
+
+            {% if file.extname == ".html" and prefix == "/Informes_v0/" %}
+
+                {% assign name = file.basename
+                    | replace: "-", " "
+                    | replace: "_", " "
+                    | capitalize %}
+
+                <a class="card"
+                   href="{{ file.path | relative_url | escape }}">
+
+                    <span>📊</span>
+
+                    <h2>{{ name | escape }}</h2>
+
+                    <div class="category">
+                        {{ file.name | escape }}
+                    </div>
+
+                    <div class="open">
+                        Abrir informe ↗
+                    </div>
+
+                </a>
+
+            {% endif %}
+
+        {% endfor %}
+
+    </div>
+
+    <script>
+        document.getElementById("search")
+            .addEventListener("input", function () {
+
+                const query = this.value.toLowerCase();
+
+                document.querySelectorAll(".card")
+                    .forEach(card => {
+
+                        const match = card.textContent
+                            .toLowerCase()
+                            .includes(query);
+
+                        card.style.display =
+                            match ? "" : "none";
+                    });
+            });
+    </script>
+
+</body>
+</html>
